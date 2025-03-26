@@ -1,4 +1,5 @@
-# Model setup / exploration for various tasks
+# Resenet finetuning experiments:
 
-1. Resnet: it's basically a simple toy model, but I think it is still worth using as an example model
-    - Schioppa et al 2023 uses Resnet as a simple exmaple on the CIFAR dataset.
+1. Do different fine-tuning approaches result in noticable deviations from an information maximizing channel?
+
+Ans: no, they do not. 
