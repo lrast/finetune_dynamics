@@ -1,0 +1,86 @@
+\documentclass{article}[10pt]      % use "amsart" instead of "article" for AMSLaTeX format
+\usepackage{geometry}                       % See geometry.pdf to learn the layout options. There are lots.
+\geometry{letterpaper}                          % ... or a4paper or a5paper or ... 
+%\geometry{landscape}                       % Activate for rotated page geometry
+%\usepackage[parfill]{parskip}          % Activate to begin paragraphs with an empty line rather than an indent
+\usepackage{graphicx}               % Use pdf, png, jpg, or epsÂ§ with pdflatex; use eps in DVI mode
+                                % TeX will automatically convert eps --> pdf in pdflatex   
+\usepackage{caption}
+\usepackage{subcaption}
+\captionsetup{justification=raggedright,singlelinecheck=false}
+
+\usepackage{amsmath}
+\usepackage{amsthm}
+\usepackage{amsfonts}
+\usepackage{verbatim}
+\usepackage{bm}
+\usepackage{hyperref}
+\usepackage[switch]{lineno}
+
+\newcommand{\cov}{\mathrm{cov}}
+\newcommand{\st}{\mathrm{s.t.}}
+\newtheorem{theorem}{Theorem}
+
+
+\begin{document}
+\title{Adaptation under finetuning}
+\author{Luke Rast}
+\maketitle
+\linenumbers
+
+
+\section{Characteristics of an optimal channel}
+
+
+We investigate learned representations from the perspective of information theory, in particular rate-distortion theory \cite{cover1999elements}, which relates the information capacity of a channel to the level of message distortion when that channel is used.
+Consider the problem of encoding input values $x$, distributed as $p(x)$, using a noisy encoding $y \sim p(y|x)$.
+We are constrained in the amount of information $I(x,y)$ that can pass through our channel, but want to produce the minimal amount of distortion between inputs and output, as measured by $d(x,y)$.
+This corresponds to solving the optimization problem
+\begin{align}
+  &\min_{p(y|x)}\quad \mathbb{E}_{p(y|x) p(x)}[d(x, y)]  \label{eq:distortion-rate1} \\
+               &\st \quad   I(x, y)\le R  \label{eq:distortion-rate2}
+\end{align}
+
+Applying this approach to neural codes, we hypothesize that learned neural representations solve such a distortion-rate problem.
+For example, take a neural network that performs regression on data $D$, mapping $D \to y$.
+We consider a data generating process in which the ground truth labels generate data ${x \to D}$.
+In combination with the learned neural network $D \to y$, this gives a noisy channel $x \to D \to y$.
+The hypothesis, then, is that while this channel is constrained in the mutual information available (for example due to the data generation process), the trained network can be thought of as a minimizer of some distortion measure between ground-truth and output values. 
+This distortion measure is, of course, influenced by the loss function that the network was trained with, but is also impacted by network architecture and the data that the network was trained on.
+
+This idea naturally leads to two questions:
+1) can we fit the distortion function that explains an observed neural code?
+2) can we falsify the hypothesis that an observed neural code is a distortion-rate minimizer?
+We can answer both of these questions by observing a connection between the distortion function and the copula [REF], which is the joint distribution of channel inputs and outputs when these random variables are transformed to have uniform marginal distributions.
+
+Solving the optimization produces the optimal channel code:
+\begin{equation}
+  p(y|x) = \frac{p(y) \exp(-\lambda d(x,y))}{Z(x)} 
+\end{equation}
+Where $\lambda$ is a Lagrange multiplier enforcing the information constraints, $Z(x)$ is an input-dependent normalizer, and $p(y)$ is the distribution of channel outputs $\int p(y|x) p(x) dx$.
+
+Note that the optimal channel code depends on the distribution of inputs that it adapted for through its $p(y)$ dependence.
+Dividing this out gives:
+\begin{equation}
+  c(x,y) = \frac{p(y,x)}{p(x)p(y)} = \frac{\exp(-\lambda d(x,y))}{Z(x)} 
+\end{equation}
+The left side of this equations is equivalent to the \textit{copula density}, and several methods have been developed to measure this dependence [REF].
+The right side, on the other hand, gives the distortion function, up to input-dependent scaling and shift
+\begin{equation}
+  \log c(x,y) = \lambda d(x,y) - Z(x).
+\end{equation}
+This means that we will only be able to measure the distortion function up to a scale and shift.
+
+However, noting that both the Lagrange multiplier $\lambda$ and the normalizer $Z(x)$ depend implicitly on the input distribution, we see that the input-output dependence in the copula is independent of the distribution of inputs.
+This means that, by adapting our network to different input distributions and comparing the resulting copulae, we can determine whether the network behaves as an optimized channel.
+In particular, we consider the confusion matrix, which gives an empirical estimate of $p(y|x)$.
+Multiplying our measured confusion matrix by the input distribution that the network was fine-tuned on gives the output distribution, which we then divide by. 
+We compare the results of fine-tuning on different input distributions to determine whether the joint dependence between $x$ and $y$ is changed by finetuning.
+If the distortion function that we fit is changed by finetuning, then we can conclude that the channel is not consistent with a constrained channel.
+Otherwise, it is, with the effective distortion function given by these fits.
+
+
+\bibliographystyle{ieeetr}
+\bibliography{main}
+
+\end{document}

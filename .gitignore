@@ -7,3 +7,4 @@ wandb/
 *.ckpt
 *.pkl
 __pycache__/
+buildFiles_latex/
