@@ -1,3 +1,5 @@
+# trying out different resnet backbones
+
 import torch
 import wandb
 import wilds
@@ -9,7 +11,7 @@ from torch.utils.data import DataLoader
 
 from torchvision import transforms
 from torchvision.models import resnet18, ResNet18_Weights, resnet34, ResNet34_Weights, \
-                               resnet50, ResNet50_Weights
+                               resnet50, ResNet50_Weights, resnet101, ResNet101_Weights
 
 
 from pytorch_lightning.loggers import WandbLogger
@@ -28,6 +30,8 @@ class BasicModel(pl.LightningModule):
             self.resnet = resnet34(ResNet34_Weights.DEFAULT)
         elif backbone == 'resnet50':
             self.resnet = resnet50(ResNet50_Weights.DEFAULT)
+        elif backbone == 'resnet101':
+            self.resnet = resnet101(ResNet101_Weights.DEFAULT)
         else:
             raise Exception('unknown backbone')
 
@@ -90,7 +94,7 @@ def train_model(backbone):
     wandb.init(reinit=True, project='finetune')
     logger = WandbLogger(project='finetune')
     early_stopping = EarlyStopping(monitor="Val accuracy", mode="max", patience=5)
-    checkpoint_callback = ModelCheckpoint(dirpath=f'models/wilds/{backbone}_2/',
+    checkpoint_callback = ModelCheckpoint(dirpath=f'models/wilds/{backbone}/',
                                           save_top_k=1,
                                           monitor="Val accuracy", mode='max')
 
@@ -100,5 +104,5 @@ def train_model(backbone):
 
 
 if __name__ == '__main__':
-    for backbone in ['resnet50']:
+    for backbone in ['resnet101']:
         train_model(backbone)
